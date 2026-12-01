@@ -658,38 +658,44 @@
     return { r, c };
   }
 
-  function shapeAnchor(shape, pointX, pointY) {
-    // Use the accumulated piece center (with sensitivity) if available.
+  function rawAnchor(shape, pointX, pointY) {
+    // Plain grid position from the accumulated piece center (no snap).
     const rs = shape.cells.map(x => x[0]), cs = shape.cells.map(x => x[1]);
     const h = Math.max(...rs) + 1, w = Math.max(...cs) + 1;
     const rect = boardEl.getBoundingClientRect();
     const cellPx = boardEl.children[0].getBoundingClientRect().width;
     const cx = dragState && dragState._px != null ? dragState._px : pointX;
     const cy = dragState && dragState._py != null ? dragState._py : pointY;
-    // top-left of the shape's bounding box, so pointer is at center
     const topLeftX = cx - (w * cellPx) / 2;
     const topLeftY = cy - (h * cellPx) / 2 - DRAG_LIFT;
     const col = Math.round((topLeftX - (rect.left + 6)) / (cellPx + 3));
     const row = Math.round((topLeftY - (rect.top + 6)) / (cellPx + 3));
-    // MAGNETIC SNAP: if the rounded spot isn't valid, look for the nearest VALID
-    // spot within SNAP_RADIUS cells and jump to it. Makes placement forgiving.
-    if (!fits(shape.cells, row, col) && SNAP_RADIUS > 0) {
-      let best = null, bestD = Infinity;
-      const R = Math.ceil(SNAP_RADIUS);
-      for (let dr = -R; dr <= R; dr++) {
-        for (let dc = -R; dc <= R; dc++) {
-          if (dr === 0 && dc === 0) continue;
-          const nr = row + dr, nc = col + dc;
-          if (nr < 0 || nc < 0) continue;               // don't snap above/left off-board
-          if (nr + h > BOARD_SIZE || nc + w > BOARD_SIZE) continue; // bottom/right in-bounds
-          if (!fits(shape.cells, nr, nc)) continue;      // must be a legal drop
-          const d = Math.hypot(dr, dc);                  // distance in cells
-          if (d <= SNAP_RADIUS && d < bestD) { bestD = d; best = { row: nr, col: nc }; }
-        }
-      }
-      if (best) return best;
-    }
     return { row, col };
+  }
+
+  function snapAnchor(shape, pointX, pointY) {
+    // rawAnchor, plus MAGNETIC SNAP: if the rounded spot isn't valid, find the
+    // nearest VALID spot within SNAP_RADIUS cells. Used only on release, so the
+    // piece only "clicks" into place when you let go — never while dragging.
+    const { row, col } = rawAnchor(shape, pointX, pointY);
+    if (fits(shape.cells, row, col)) return { row, col };
+    if (SNAP_RADIUS <= 0) return { row, col };
+    const rs = shape.cells.map(x => x[0]), cs = shape.cells.map(x => x[1]);
+    const h = Math.max(...rs) + 1, w = Math.max(...cs) + 1;
+    let best = null, bestD = Infinity;
+    const R = Math.ceil(SNAP_RADIUS);
+    for (let dr = -R; dr <= R; dr++) {
+      for (let dc = -R; dc <= R; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = row + dr, nc = col + dc;
+        if (nr < 0 || nc < 0) continue;               // don't snap above/left off-board
+        if (nr + h > BOARD_SIZE || nc + w > BOARD_SIZE) continue; // bottom/right in-bounds
+        if (!fits(shape.cells, nr, nc)) continue;      // must be a legal drop
+        const d = Math.hypot(dr, dc);                  // distance in cells
+        if (d <= SNAP_RADIUS && d < bestD) { bestD = d; best = { row: nr, col: nc }; }
+      }
+    }
+    return best || { row, col };
   }
 
   let dragState = null;
@@ -737,16 +743,8 @@
     dragState._px += dx;
     dragState._py += dy;
 
-    // MAGNETIC SNAP: if a valid spot is within SNAP_RADIUS, move the visible
-    // piece to that exact aligned position (it "clicks" into place).
-    const cellPx = boardEl.children[0].getBoundingClientRect().width;
-    const rect = boardEl.getBoundingClientRect();
-    const { row, col } = shapeAnchor(dragState.shape, x, y);
-    if (fits(dragState.shape.cells, row, col)) {
-      dragEl.style.transform = `translate(${rect.left + 6 + col * (cellPx + 3) - (w - cellPx) / 2}px, ${rect.top + 6 + row * (cellPx + 3) - (h - cellPx) / 2}px)`;
-      return;
-    }
-
+    // No snap while moving — the piece follows your finger freely.
+    // (Magnetic snap happens only on release, in onPointerUp.)
     const px = dragState._px - w / 2;
     let py = dragState._py - h / 2 - DRAG_LIFT;
 
@@ -761,9 +759,9 @@
   function onPointerMove(e) {
     if (!dragState) return;
     positionDrag(e.clientX, e.clientY);
-    // update ghost
+    // update ghost (no snap while moving — raw position only)
     clearGhost();
-    const { row, col } = shapeAnchor(dragState.shape, e.clientX, e.clientY);
+    const { row, col } = rawAnchor(dragState.shape, e.clientX, e.clientY);
     const ok = fits(dragState.shape.cells, row, col);
     for (const [dr, dc] of dragState.shape.cells) {
       const r = row + dr, c = col + dc;
@@ -790,7 +788,8 @@
     dragEl.innerHTML = "";
     clearGhost();
 
-    const { row, col } = shapeAnchor(shape, anchorCx, anchorCy);
+    // SNAP happens only here, on release
+    const { row, col } = snapAnchor(shape, anchorCx, anchorCy);
     if (fits(shape.cells, row, col)) {
       placeShape(shape, row, col);
     } else {
