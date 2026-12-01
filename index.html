@@ -671,6 +671,24 @@
     const topLeftY = cy - (h * cellPx) / 2 - DRAG_LIFT;
     const col = Math.round((topLeftX - (rect.left + 6)) / (cellPx + 3));
     const row = Math.round((topLeftY - (rect.top + 6)) / (cellPx + 3));
+    // MAGNETIC SNAP: if the rounded spot isn't valid, look for the nearest VALID
+    // spot within SNAP_RADIUS cells and jump to it. Makes placement forgiving.
+    if (!fits(shape.cells, row, col) && SNAP_RADIUS > 0) {
+      let best = null, bestD = Infinity;
+      const R = Math.ceil(SNAP_RADIUS);
+      for (let dr = -R; dr <= R; dr++) {
+        for (let dc = -R; dc <= R; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = row + dr, nc = col + dc;
+          if (nr < 0 || nc < 0) continue;               // don't snap above/left off-board
+          if (nr + h > BOARD_SIZE || nc + w > BOARD_SIZE) continue; // bottom/right in-bounds
+          if (!fits(shape.cells, nr, nc)) continue;      // must be a legal drop
+          const d = Math.hypot(dr, dc);                  // distance in cells
+          if (d <= SNAP_RADIUS && d < bestD) { bestD = d; best = { row: nr, col: nc }; }
+        }
+      }
+      if (best) return best;
+    }
     return { row, col };
   }
 
@@ -679,6 +697,7 @@
 
   const DRAG_SENS_X = 1.25; // horizontal: piece moves this many px per 1 px of finger movement
   const DRAG_SENS_Y = 1.8; // vertical: piece moves this many px per 1 px of finger movement
+  const SNAP_RADIUS = 0.75; // magnetic snap: snap to nearest VALID spot within this many cells (0 = off)
 
   function onPointerDown(e) {
     if (gameOver) return;
@@ -717,6 +736,16 @@
 
     dragState._px += dx;
     dragState._py += dy;
+
+    // MAGNETIC SNAP: if a valid spot is within SNAP_RADIUS, move the visible
+    // piece to that exact aligned position (it "clicks" into place).
+    const cellPx = boardEl.children[0].getBoundingClientRect().width;
+    const rect = boardEl.getBoundingClientRect();
+    const { row, col } = shapeAnchor(dragState.shape, x, y);
+    if (fits(dragState.shape.cells, row, col)) {
+      dragEl.style.transform = `translate(${rect.left + 6 + col * (cellPx + 3) - (w - cellPx) / 2}px, ${rect.top + 6 + row * (cellPx + 3) - (h - cellPx) / 2}px)`;
+      return;
+    }
 
     const px = dragState._px - w / 2;
     let py = dragState._py - h / 2 - DRAG_LIFT;
