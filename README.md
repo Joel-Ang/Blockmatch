@@ -1,6 +1,6 @@
-# Block Blast
+# Blockmatch
 
-A fast, snappy, ad-free Block Blast clone in a single HTML file.
+A fast, snappy, ad-free Block Blast-style game in a single HTML file — **Blockmatch**.
 
 Dark + neon theme, drag-and-drop, cascading line clears, combo scoring,
 and a persistent high score (localStorage). No server, no ads, works offline.
