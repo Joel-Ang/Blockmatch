@@ -677,8 +677,8 @@
   let dragState = null;
   let dragLast = { x: 0, y: 0 }; // last pointer position, for relative sensitivity
 
-  const DRAG_SENS_X = 1.0; // horizontal: piece moves this many px per 1 px of finger movement
-  const DRAG_SENS_Y = 2.0; // vertical: piece moves this many px per 1 px of finger movement
+  const DRAG_SENS_X = 1.8; // horizontal: piece moves this many px per 1 px of finger movement
+  const DRAG_SENS_Y = 1.25; // vertical: piece moves this many px per 1 px of finger movement
 
   function onPointerDown(e) {
     if (gameOver) return;
