@@ -1,0 +1,15 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Node (if you add tooling)
+node_modules/
+npm-debug.log
+
+# Build artifacts you don't want to commit
+*.tmp
