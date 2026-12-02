@@ -40,6 +40,10 @@
     max-width: 560px;
     margin: 0 auto;
   }
+  @media (min-width: 760px) and (min-height: 620px) {
+    /* Desktop: widen the column and give the board room to scale up. */
+    #app { max-width: 720px; padding: 28px 20px; gap: 16px; }
+  }
 
   /* Header */
   header {
@@ -454,7 +458,9 @@
   // ===== BOARD SIZE CSS =====
   function fitBoard() {
     const wrap = document.getElementById("board-wrap");
-    const avail = Math.min(wrap.clientWidth - 16, wrap.clientHeight - 16, 440);
+    // Cap raised from 440 -> 680 so the board scales up on desktop while still
+    // fitting on phones (the clientWidth/Height terms already bound it on small screens).
+    const avail = Math.min(wrap.clientWidth - 16, wrap.clientHeight - 16, 680);
     const cell = Math.floor((avail - 12 - (BOARD_SIZE - 1) * 3) / BOARD_SIZE);
     const size = Math.max(24, cell);
     document.documentElement.style.setProperty("--cell", size + "px");
