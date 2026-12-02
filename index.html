@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Block Blast</title>
+<title>Blockmatch</title>
 <style>
   :root {
     --bg: #0d0d1a;
@@ -257,7 +257,7 @@
 <body>
 <div id="app">
   <header>
-    <div class="brand">BLOCK BLAST</div>
+    <div class="brand">Blockmatch</div>
     <div class="scores">
       <div class="scorebox"><div class="label">Score</div><div class="val" id="score">0</div></div>
       <div class="scorebox best"><div class="label">Best</div><div class="val" id="best">0</div></div>
@@ -281,7 +281,7 @@
 <div id="toast"></div>
 
 <div class="overlay show" id="start-screen">
-  <h1>BLOCK BLAST</h1>
+  <h1>Blockmatch</h1>
   <div class="sub">Offline &middot; No ads &middot; Single file</div>
   <button class="btn" id="start-btn">Play</button>
 </div>
@@ -896,7 +896,7 @@
 
   // ===== SHARE =====
   document.getElementById("share-btn").addEventListener("click", () => {
-    const text = `I scored ${score} in Block Blast! Can you beat it?`;
+    const text = `I scored ${score} in Blockmatch! Can you beat it?`;
     if (navigator.share) {
       navigator.share({ text }).catch(() => {});
     } else if (navigator.clipboard) {
