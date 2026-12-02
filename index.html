@@ -255,6 +255,8 @@
   }
   .btn:active { transform: scale(0.96); }
   .btn.ghost { background: transparent; border: 1px solid var(--dim); color: var(--text); box-shadow: none; }
+  .btn.hide { background: transparent; border: 1px solid rgba(255,255,255,0.15); color: var(--dim); font-size: 14px; padding: 8px 24px; border-radius: 20px; }
+  .btn.hide:hover { color: var(--text); border-color: var(--dim); }
 
   /* Floating score popup */
   .score-float {
@@ -338,6 +340,7 @@
   <div class="sub" id="over-sub"></div>
   <button class="btn" id="restart-btn">Play Again</button>
   <button class="btn ghost" id="share-btn">Share</button>
+  <button class="btn hide" id="hide-over-btn">Hide &mdash; keep watching</button>
 </div>
 
 <div id="resume-pill">Game Over &middot; tap to show</div>
@@ -430,6 +433,7 @@
   const overScreen = document.getElementById("over-screen");
   const finalScoreEl = document.getElementById("final-score");
   const overSub = document.getElementById("over-sub");
+  const hideOverBtn = document.getElementById("hide-over-btn");
   const resumePill = document.getElementById("resume-pill");
   const menuBtn = document.getElementById("menu-btn");
   const menuScreen = document.getElementById("menu-screen");
@@ -786,6 +790,12 @@
   }
 
   // ===== GAME OVER RESUME PILL =====
+  // ===== HIDE/SHOW GAME OVER =====
+  hideOverBtn.addEventListener("click", () => {
+    overScreen.classList.remove("show");
+    resumePill.style.display = "block";
+  });
+
   resumePill.addEventListener("click", () => {
     resumePill.style.display = "none";
     overScreen.classList.add("show");
