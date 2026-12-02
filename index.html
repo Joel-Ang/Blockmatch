@@ -72,6 +72,47 @@
   .scorebox .val { font-size: 18px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
   .scorebox.best .val { color: var(--accent); }
 
+  /* Score display (sits directly above the board, no box — just the numbers) */
+  #score-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  #score-display .label { font-size: 11px; text-transform: uppercase; letter-spacing: 3px; color: var(--dim); }
+  #score-display #score {
+    font-size: clamp(38px, 12vw, 62px);
+    font-weight: 900;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 20px rgba(255,209,102,0.35);
+  }
+  #score-display .best {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Menu button (top-right of header) */
+  #menu-btn {
+    background: transparent;
+    border: 1px solid rgba(0,217,255,0.35);
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s, transform 0.1s;
+  }
+  #menu-btn:active { transform: scale(0.95); }
+  #menu-btn:hover { background: rgba(0,217,255,0.12); }
+
   /* Tray of 3 shapes */
   #tray {
     display: flex;
@@ -258,11 +299,14 @@
 <div id="app">
   <header>
     <div class="brand">Blockmatch</div>
-    <div class="scores">
-      <div class="scorebox"><div class="label">Score</div><div class="val" id="score">0</div></div>
-      <div class="scorebox best"><div class="label">Best</div><div class="val" id="best">0</div></div>
-    </div>
+    <button id="menu-btn">☰ Menu</button>
   </header>
+
+  <div id="score-display">
+    <div class="label">Score</div>
+    <div id="score">0</div>
+    <div class="best">Best <span id="best">0</span></div>
+  </div>
 
   <div id="board-wrap">
     <div id="board"></div>
@@ -296,6 +340,14 @@
 </div>
 
 <div id="resume-pill">Game Over &middot; tap to show</div>
+
+<div class="overlay" id="menu-screen">
+  <h1>Menu</h1>
+  <div class="sub">Blockmatch</div>
+  <button class="btn" id="menu-resume-btn">Resume</button>
+  <button class="btn ghost" id="menu-restart-btn">Restart game</button>
+  <button class="btn ghost" id="menu-home-btn">Back to title</button>
+</div>
 
 <script>
 (() => {
@@ -379,6 +431,11 @@
   const overSub = document.getElementById("over-sub");
   const hideOverBtn = document.getElementById("hide-over-btn");
   const resumePill = document.getElementById("resume-pill");
+  const menuBtn = document.getElementById("menu-btn");
+  const menuScreen = document.getElementById("menu-screen");
+  const menuResumeBtn = document.getElementById("menu-resume-btn");
+  const menuRestartBtn = document.getElementById("menu-restart-btn");
+  const menuHomeBtn = document.getElementById("menu-home-btn");
 
   // ===== FLOATING SCORE POPUP =====
   function showScoreFloat(points, centerRow, centerCol) {
@@ -737,6 +794,25 @@
     overScreen.classList.add("show");
   });
 
+  // ===== MENU (manual end / restart) =====
+  function showMenu() { menuScreen.classList.add("show"); }
+  function hideMenu() { menuScreen.classList.remove("show"); }
+
+  // If the game is already over, the game-over overlay owns the screen.
+  function backToTitle() {
+    hideMenu();
+    gameOver = false;          // allow starting a new game
+    startScreen.classList.add("show");
+  }
+
+  menuBtn.addEventListener("click", () => {
+    if (gameOver) { hideMenu(); overScreen.classList.add("show"); } // already over -> game over screen
+    else showMenu();
+  });
+  menuResumeBtn.addEventListener("click", hideMenu);
+  menuRestartBtn.addEventListener("click", () => { hideMenu(); startGame(); });
+  menuHomeBtn.addEventListener("click", backToTitle);
+
   // ===== DRAG & DROP (pointer events, works for mouse + touch) =====
   const DRAG_LIFT = 0; // 0 = piece sits at your finger; raise this to float it above your thumb
   function boardCellFromPoint(x, y) {
@@ -921,6 +997,7 @@
     renderScores();
     startScreen.classList.remove("show");
     overScreen.classList.remove("show");
+    hideMenu();
   }
 
   function endGame() {
