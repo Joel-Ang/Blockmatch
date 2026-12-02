@@ -8,11 +8,10 @@ and a persistent high score (localStorage). No server, no ads, works offline.
 ## Play it
 
 - **In a browser:** open `index.html` (double-click it, or serve it).
-- **On Android:** install `block-blast-release.apk` (enable "install unknown apps").
-  - Note: `block-blast-release.apk` is signed with a **debug keystore** that
-    only exists on this build machine. To sign a distribution build, rebuild
-    with your own keystore. See `block-blast-apk/` for the project source.
-- **On iOS:** open `index.html` in Safari → Share → Add to Home Screen.
+- **On Android:** bookmark the GitHub Pages link, or tap **Install app / Add to Home Screen** in Chrome for an app-like experience.
+- **On iOS:** open the page in Safari → Share → Add to Home Screen.
+
+> An APK is on the way once gameplay is finalised — it's been pulled until the game is stable.
 
 ## Features
 
