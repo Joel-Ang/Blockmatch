@@ -30,6 +30,16 @@ All tuning constants are at the top of the `<script>` in `index.html`:
 - `BOARD_SIZE` – grid size (default 8)
 - `DRAG_LIFT` – px the piece floats above your finger (default 0)
 - `DRAG_SENS_X` / `DRAG_SENS_Y` – horizontal/vertical drag multipliers
+- `SNAP_RADIUS` – magnetic snap: snap to the nearest *valid* spot within this
+  many cells, applied **only on release** (default 0.75; `0` = off)
+- `MAX_TRIES` – **fair-deal reroll cap.** Before each new 3-piece set is
+  dealt, the game simulates playing all three in order (each piece may clear
+  lines that open space for the next) and rerolls until the set is provably
+  playable, up to `MAX_TRIES` times. Higher = fairer deals (harder to get a
+  dead deal), a few ms extra on near-full boards. Default **25**; **50** =
+  extra-generous; **0** = off (deals are pure random, so a bad deal can end
+  the game instantly). If the board is genuinely dead it gives up gracefully
+  after the cap instead of looping.
 
 ## License
 

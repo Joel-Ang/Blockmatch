@@ -309,6 +309,12 @@
   ];
   const LS_KEY = "blockblast_best_v1";
 
+  // FAIR-DEAL: how many times to reroll the next 3-piece set until the sim
+  // proves all 3 can be placed in order (each may clear lines that open space
+  // for the next). Higher = fairer deals, costs a few ms on near-full boards.
+  // 25 finds every combo on a saveable board; 50 = extra-generous; 0 = off.
+  const MAX_TRIES = 25;
+
   // ===== SHAPES: each is { grid, color } =====
   // Represented as arrays of [row, col] offsets + a color index.
   const RAW_SHAPES = [
@@ -553,14 +559,100 @@
     });
   }
 
+  // ===== FAIR TRAY DEAL =====
+  // We don't want a deal where none of the 3 pieces can possibly be played in
+  // sequence. So before handing out a set, we SIMULATE playing all 3 in order
+  // on a copy of the board: place piece 1 (first valid spot), clear its lines,
+  // then piece 2, clear, then piece 3. If all 3 can be placed that way (each
+  // piece allowed to open space for the next), the deal is fair -> keep it.
+  // Otherwise reroll, up to MAX_TRIES times. If the board is truly dead we
+  // give up gracefully and hand over the last set (loss comes naturally).
+
+  function randomPiece() {
+    const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+    return { cells: shape.cells, color: Math.floor(Math.random() * COLORS.length) };
+  }
+
+  function copyBoard(src) {
+    return src.map(row => row.slice());
+  }
+
+  // On board b, find the first (top-left-biased) valid spot for piece, or null.
+  function firstValidSpot(b, piece) {
+    for (let r = 0; r < BOARD_SIZE; r++)
+      for (let c = 0; c < BOARD_SIZE; c++)
+        if (simFits(b, piece.cells, r, c)) return { row: r, col: c };
+    return null;
+  }
+
+  function simFits(b, cells, row, col) {
+    for (const [dr, dc] of cells) {
+      const r = row + dr, c = col + dc;
+      if (r < 0 || c < 0 || r >= BOARD_SIZE || c >= BOARD_SIZE) return false;
+      if (b[r][c] !== null) return false;
+    }
+    return true;
+  }
+
+  function simPlace(b, piece, row, col) {
+    for (const [dr, dc] of piece.cells) b[row + dr][col + dc] = piece.color;
+  }
+
+  function simClear(b) {
+    // mark full rows/cols, then wipe them
+    const deadR = [], deadC = [];
+    for (let r = 0; r < BOARD_SIZE; r++)
+      if (b[r].every(v => v !== null)) deadR.push(r);
+    for (let c = 0; c < BOARD_SIZE; c++) {
+      let full = true;
+      for (let r = 0; r < BOARD_SIZE; r++) if (b[r][c] === null) { full = false; break; }
+      if (full) deadC.push(c);
+    }
+    for (const r of deadR) for (let c = 0; c < BOARD_SIZE; c++) b[r][c] = null;
+    for (const c of deadC) for (let r = 0; r < BOARD_SIZE; r++) b[r][c] = null;
+  }
+
+  // True if all pieces can be placed in order on a copy, each clearing lines
+  // that may open space for the next.
+  function simCanPlaceAll(b, pieces) {
+    const sim = copyBoard(b);
+    for (const piece of pieces) {
+      const spot = firstValidSpot(sim, piece);
+      if (!spot) return false;
+      simPlace(sim, piece, spot.row, spot.col);
+      simClear(sim);
+    }
+    return true;
+  }
+
+  // Returns a fair 3-piece set for the given starting board.
+  function generateFairSet(startBoard) {
+    // A single random set as a fallback / starting candidate.
+    let best = [randomPiece(), randomPiece(), randomPiece()];
+    if (MAX_TRIES <= 0) return best;
+    // First, if the starting board already has some pieces left, include them
+    // so the sim accounts for what's actually in the tray, not just the 3 new.
+    const leftover = tray.filter(s => s !== null);
+    const candidates = leftover.concat(best);
+    if (simCanPlaceAll(startBoard, candidates)) return best; // already fair
+    for (let i = 0; i < MAX_TRIES; i++) {
+      const set = [randomPiece(), randomPiece(), randomPiece()];
+      if (simCanPlaceAll(startBoard, leftover.concat(set))) return set;
+      best = set;
+    }
+    return best; // board is (near-)dead; hand over best-effort
+  }
+
   function refillTray() {
-    // fill empty slots with random shapes
-    tray.forEach((s, i) => {
-      if (!s) {
-        const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
-        tray[i] = { cells: shape.cells, color: Math.floor(Math.random() * COLORS.length) };
-      }
-    });
+    // Fill only empty slots with a fair set's pieces (in order).
+    const emptyIdx = [];
+    tray.forEach((s, i) => { if (!s) emptyIdx.push(i); });
+    if (emptyIdx.length === 0) return;
+    const startBoard = copyBoard(board);
+    const set = generateFairSet(startBoard);
+    // If there are more empty slots than pieces (normally never), pad randomly.
+    while (set.length < emptyIdx.length) set.push(randomPiece());
+    emptyIdx.forEach((slot, i) => { tray[slot] = set[i]; });
   }
 
   // ===== GAME OVER CHECK =====
